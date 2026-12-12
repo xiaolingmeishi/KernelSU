@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use goblin::elf::{Elf, section_header, sym::Sym};
 use scroll::{Pwrite, ctx::SizeWith};
 use std::collections::HashMap;
@@ -593,7 +593,7 @@ fn init_module_buffer(mut buffer: Vec<u8>, params: &CStr) -> Result<()> {
         }
     };
 
-    match init_module(&buffer, params) {
+    match do_init_module(&buffer, params) {
         Ok(()) => Ok(()),
         Err(first_error) => {
             let logs = match kmsg.as_mut() {
@@ -603,7 +603,7 @@ fn init_module_buffer(mut buffer: Vec<u8>, params: &CStr) -> Result<()> {
 
             let Some(required_vermagic) = extract_required_vermagic(&logs) else {
                 log::error!("Kernel module loading log:\n{}", logs);
-                return Err(first_error).context("init_module failed without vermagic mismatch");
+                return Err(anyhow!("init_module failed without vermagic mismatch: {first_error:?}"));
             };
 
             log::warn!(
@@ -614,7 +614,7 @@ fn init_module_buffer(mut buffer: Vec<u8>, params: &CStr) -> Result<()> {
             replace_module_vermagic(&mut buffer, &required_vermagic)
                 .context("Cannot replace module vermagic")?;
 
-            init_module(&buffer, params).context("init_module failed after replacing vermagic")?;
+            do_init_module(&buffer, params).map_err(|error| anyhow!("init_module failed after replacing vermagic: {error:?}"))?;
             Ok(())
         }
     }
