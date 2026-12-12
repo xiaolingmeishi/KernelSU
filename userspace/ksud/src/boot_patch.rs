@@ -21,6 +21,15 @@ use crate::assets;
 
 type EmbeddedAsset = Box<dyn AsRef<[u8]>>;
 type EmbeddedModuleAssets = (EmbeddedAsset, Option<EmbeddedAsset>);
+
+const BOOT_PARTITION_BOOT: &str = "boot";
+const BOOT_PARTITION_INIT_BOOT: &str = "init_boot";
+const BOOT_PARTITION_VENDOR_BOOT: &str = "vendor_boot";
+const BOOT_FAMILY_PARTITIONS: [&str; 3] = [
+    BOOT_PARTITION_BOOT,
+    BOOT_PARTITION_INIT_BOOT,
+    BOOT_PARTITION_VENDOR_BOOT,
+];
 use crate::feature_id::{FeatureId, parse_feature_id};
 
 #[cfg(target_os = "android")]
